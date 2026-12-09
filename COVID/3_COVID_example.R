@@ -38,6 +38,7 @@ if(!(substring(long_file_name,1,5)=="neuts") == (antibody_type=="neuts")){warnin
 directory <- getwd() 
 directory_project <- paste0(directory,"/COVID")
 output_directory <- paste0(directory_project,"/Output")
+previous_output_directory <- output_directory
 plot_directory <- paste0(directory_project,"/Output/Plots")
 
 #load packages
@@ -53,9 +54,9 @@ source(paste0(directory_project,"/functions.R"))
 # Two-stage model, second stage
 n.outcomes <- 2
 cox_model_name_symptomatic <- paste0("_",cox_model_name,"_",model_name)
-cox_stage_two_symptomatic <- readRDS(paste0(output_directory,"/Cox_infection_model_long_",long_file_name,"_",cox_model_name,".RDS"))
+cox_stage_two_symptomatic <- readRDS(paste0(previous_output_directory,"/Cox_infection_model_long_",long_file_name,"_",cox_model_name,".RDS"))
 # Read the output from Posterior_estimates.R
-out <- readRDS(paste0(output_directory,"/Histograms_and_antibody_values.RDS"))
+out <- readRDS(paste0(previous_output_directory,"/Histograms_and_antibody_values.RDS"))
 # Save the entries which don't depend on outcome separately
 pred_antibody_values_28_hist <- out$pred_antibody_values_28_hist
 pred_antibody_values_182_hist <- out$pred_antibody_values_182_hist
@@ -70,7 +71,7 @@ n_pred <- ncol(cox_stage_two_symptomatic$cox_model_mat)
 # Take a subsample of size
 nsamples <- dim(cox_stage_two_symptomatic$cox_model_pred)[1]
 nchains <- dim(cox_stage_two_symptomatic$cox_model_pred)[2]
-long_out <- readRDS(paste0(output_directory,"/Correlates_long_",long_file_name,"_noreffects.RDS"))
+long_out <- readRDS(paste0(previous_output_directory,"/Correlates_long_",long_file_name,"_noreffects.RDS"))
 # File is a list, first entry is the Stan output, second entry the inputted data.
 data_long <- long_out[[2]]
 rm(long_out)
@@ -551,3 +552,37 @@ make_latex_table <- function(results_summary) {
 }
 latex_table <- make_latex_table(results_summary)
 cat(latex_table)
+
+
+png(paste0(plot_directory,"/COVID_diagnostic_gamma.png"),width = 1400,height=1000, pointsize = 23)
+qqplot(x = q_rubin_gamma, y = gammas_ABpool_norm[order(gammas_ABpool_norm)],
+       xlab = "Quantiles from Rubin's t-approximation",
+       ylab = "Posterior samples from ABpool",
+       main = "Diagnostic - gamma")
+qqline(y = gammas_ABpool_norm[order(gammas_ABpool_norm)], 
+       distribution = function(p) rubin_q(p,antibody_effect_Rubin_norm))
+dev.off()
+
+png(paste0(plot_directory,"/COVID_diagnostic_both.png"),width = 1400,height=700, pointsize = 23)
+par(mfrow=c(1,2), mar = c(4.1,4.5,4.1,0.1),oma=c(0.5,0.2,0.1,0.2))
+qqplot(x = q_rubin_gamma, y = gammas_ABpool_norm[order(gammas_ABpool_norm)],
+       xlab = "Quantiles from Rubin's t-approximation",
+       ylab = "Posterior samples from ABpool",
+       main = "Diagnostic - gamma")
+qqline(y = gammas_ABpool_norm[order(gammas_ABpool_norm)], 
+       distribution = function(p) rubin_q(p,antibody_effect_Rubin_norm))
+qqplot(x = q_rubin_zeta, y = zetas_ABpool_norm[order(zetas_ABpool_norm)],
+       xlab = "Quantiles from Rubin's t-approximation",
+       ylab = "Posterior samples from ABpool",
+       main = "Diagnostic - zeta")
+qqline(y = zetas_ABpool_norm[order(zetas_ABpool_norm)], 
+       distribution = function(p) rubin_q(p,vaccine_effect_Rubin_norm))
+dev.off()
+
+png(paste0(plot_directory,"/COVID_MLE_QQ_plot.png"),width = 1400,height=700, pointsize = 23)
+par(mfrow=c(1,2), mar = c(4.1,4.5,4.1,0.1),oma=c(0.5,0.2,0.1,0.2))
+qqnorm(cox_stage_two_symptomatic$cox_model_pred[,,"antibody"], main = "MLEs for gamma after imputation")
+qqline(cox_stage_two_symptomatic$cox_model_pred[,,"antibody"])
+qqnorm(cox_stage_two_symptomatic$cox_model_pred[,,"As_vaccinated_arm_2ChAdOx1"], main = "MLEs for zeta after imputation")
+qqline(cox_stage_two_symptomatic$cox_model_pred[,,"As_vaccinated_arm_2ChAdOx1"])
+dev.off()
