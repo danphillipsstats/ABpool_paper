@@ -1,9 +1,9 @@
 
-# Pooling after multiple imputation under posterior skewness
+# Posterior inference after multiple imputation: when are Rubin’s rules appropriate?
 
-Implements the analyses in the paper: \`\`Pooling after multiple imputation
-under posterior skewness”, Phillips,
-Christodoulou and Steinsaltz (in preparation).
+Implements the analyses in the paper: \`\`Posterior inference after multiple imputation:
+when are Rubin’s rules appropriate?”, Phillips,
+Christodoulou and Steinsaltz (https://arxiv.org/abs/2612.35262).
 
 Code to apply approximate Bayesian pooling, and the diagnostic workflow for Rubin's rules, are available in the R package `abpool`.
 The package is available at https://github.com/danphillipsstats/abpool.
@@ -30,5 +30,5 @@ Since we used a large number of imputations, the imputation model takes a long t
 Outputs from this model and ABpool and Rubin's rules are saved, so that the code can be reproduced without rerunning the imputation model.
 ### COVID-19 vaccine efficacy example
 The COV002 trial data is available via request on the Vivli platform https://doi.org/10.25934/PR00010299.
-We are yet to verify whether this dataset matches exactly the data we used, so the code may still not run even with this dataset.
+Unfortunately, we do not expect the data provided on Vivli to match exactly the dataset we used in the analysis, therefore the code may still not run correctly even with the data.
 Since intermediate R objects are too large to save to GitHub, and for privacy reasons, we do not provide these.
