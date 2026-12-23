@@ -553,6 +553,23 @@ make_latex_table <- function(results_summary) {
 latex_table <- make_latex_table(results_summary)
 cat(latex_table)
 
+# QQ plots
+
+png(paste0(plot_directory,"/COVID_diagnostic_both.png"),width = 1400,height=700, pointsize = 23)
+par(mfrow=c(1,2), mar = c(4.1,4.5,4.1,0.1),oma=c(0.5,0.2,0.1,0.2))
+qqplot(x = q_rubin_gamma, y = gammas_ABpool_norm[order(gammas_ABpool_norm)],
+       xlab = "Quantiles from Rubin's t-approximation",
+       ylab = "Posterior samples from ABpool",
+       main = "Diagnostic - gamma")
+qqline(y = gammas_ABpool_norm[order(gammas_ABpool_norm)], 
+       distribution = function(p) rubin_q(p,antibody_effect_Rubin_norm))
+qqplot(x = q_rubin_zeta, y = zetas_ABpool_norm[order(zetas_ABpool_norm)],
+       xlab = "Quantiles from Rubin's t-approximation",
+       ylab = "Posterior samples from ABpool",
+       main = "Diagnostic - zeta")
+qqline(y = zetas_ABpool_norm[order(zetas_ABpool_norm)], 
+       distribution = function(p) rubin_q(p,vaccine_effect_Rubin_norm))
+dev.off()
 
 png(paste0(plot_directory,"/COVID_diagnostic_gamma.png"),width = 1400,height=1000, pointsize = 23)
 qqplot(x = q_rubin_gamma, y = gammas_ABpool_norm[order(gammas_ABpool_norm)],
@@ -585,4 +602,39 @@ qqnorm(cox_stage_two_symptomatic$cox_model_pred[,,"antibody"], main = "MLEs for 
 qqline(cox_stage_two_symptomatic$cox_model_pred[,,"antibody"])
 qqnorm(cox_stage_two_symptomatic$cox_model_pred[,,"As_vaccinated_arm_2ChAdOx1"], main = "MLEs for zeta after imputation")
 qqline(cox_stage_two_symptomatic$cox_model_pred[,,"As_vaccinated_arm_2ChAdOx1"])
+dev.off()
+
+# With just 200 imputations
+k <- 200
+antibody_effect_Rubin_norm_200 <- rubin(c(cox_stage_two_symptomatic$cox_model_pred[,,"antibody"])[1:k],
+                                    c(cox_stage_two_symptomatic$cox_model_var[,,"antibody.antibody"])[1:k],
+                                    Inf)
+p <- ppoints(k)
+rubin_q <- function(p,rubin_out){
+  rubin_out$estimate + qt(p, rubin_out$df) * sqrt(rubin_out$variance)
+}
+q_rubin_gamma_200 <- rubin_q(ppoints(k),antibody_effect_Rubin_norm_200)
+# Rubin's rules for zeta
+vaccine_effect_Rubin_norm_200 <- rubin(c(cox_stage_two_symptomatic$cox_model_pred[,,"As_vaccinated_arm_2ChAdOx1"])[1:k],
+                                   c(cox_stage_two_symptomatic$cox_model_var[,,"As_vaccinated_arm_2ChAdOx1.As_vaccinated_arm_2ChAdOx1"])[1:k],
+                                   Inf)
+q_rubin_zeta_200 <- rubin_q(ppoints(k),vaccine_effect_Rubin_norm_200)
+
+gammas_ABpool_norm_200 <- c(gammas_ABpool_norm)[1:k]
+zetas_ABpool_norm_200 <- c(zetas_ABpool_norm)[1:k]
+
+png(paste0(plot_directory,"/COVID_diagnostic_200.png"),width = 1400,height=700, pointsize = 23)
+par(mfrow=c(1,2), mar = c(4.1,4.5,4.1,0.1),oma=c(0.5,0.2,0.1,0.2))
+qqplot(x = q_rubin_gamma_200, y = gammas_ABpool_norm_200[order(gammas_ABpool_norm_200)],
+       xlab = "Quantiles from Rubin's t-approximation",
+       ylab = "Posterior samples from ABpool",
+       main = "Diagnostic - gamma")
+qqline(y = gammas_ABpool_norm_200[order(gammas_ABpool_norm_200)], 
+       distribution = function(p) rubin_q(p,antibody_effect_Rubin_norm))
+qqplot(x = q_rubin_zeta_200, y = zetas_ABpool_norm_200[order(zetas_ABpool_norm_200)],
+       xlab = "Quantiles from Rubin's t-approximation",
+       ylab = "Posterior samples from ABpool",
+       main = "Diagnostic - zeta")
+qqline(y = zetas_ABpool_norm_200[order(zetas_ABpool_norm_200)], 
+       distribution = function(p) rubin_q(p,vaccine_effect_Rubin_norm))
 dev.off()
